@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UAE SUV Rental &amp; Lease Simulator — GM vs. Competitors</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: '#1B365D',
+            slatebrand: '#2C5282',
+            gmbg: '#D6E4F0',
+            gmtext: '#0F2C59',
+            gmaccent: '#1D4ED8',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f4f6f9;
+      color: #1e293b;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    /* Range slider styling */
+    input[type="range"] {
+      accent-color: #1B365D;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-navy text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-sky-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13l2-5h14l2 5M5 13v5a1 1 0 001 1h1a1 1 0 001-1v-1h8v1a1 1 0 001 1h1a1 1 0 001-1v-5M5 13h14M7.5 16h.01M16.5 16h.01"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">UAE SUV Rental &amp; Lease Simulator</h1>
+          <p class="text-xs sm:text-sm text-sky-200">General Motors (Chevrolet, GMC, Cadillac) vs. Competitors — Europcar, Avis &amp; Budget UAE</p>
+        </div>
+      </div>
+
+      <!-- VAT Toggle -->
+      <div class="flex items-center gap-2 bg-white/10 p-1 rounded-xl border border-white/15 self-start md:self-auto">
+        <button id="vatExclBtn" onclick="setVatMode(false)" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-navy shadow-sm">
+          Excl. 5% VAT
+        </button>
+        <button id="vatInclBtn" onclick="setVatMode(true)" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-sky-100 hover:text-white">
+          Incl. 5% VAT
+        </button>
+      </div>
+    </div>
+
+    <!-- Provider / View Tabs -->
+    <div class="bg-slatebrand/40 border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto no-scrollbar gap-1 pt-2">
+        <button data-tab="Europcar UAE" onclick="switchTab('Europcar UAE')" class="tab-btn px-4 py-2.5 text-sm font-semibold rounded-t-xl whitespace-nowrap transition-all bg-[#f4f6f9] text-navy shadow-sm">
+          Europcar UAE
+        </button>
+        <button data-tab="Avis UAE" onclick="switchTab('Avis UAE')" class="tab-btn px-4 py-2.5 text-sm font-semibold rounded-t-xl whitespace-nowrap transition-all text-sky-100 hover:bg-white/10">
+          Avis UAE
+        </button>
+        <button data-tab="Budget UAE" onclick="switchTab('Budget UAE')" class="tab-btn px-4 py-2.5 text-sm font-semibold rounded-t-xl whitespace-nowrap transition-all text-sky-100 hover:bg-white/10">
+          Budget UAE
+        </button>
+        <button data-tab="GM Market Position" onclick="switchTab('GM Market Position')" class="tab-btn px-4 py-2.5 text-sm font-semibold rounded-t-xl whitespace-nowrap transition-all text-sky-100 hover:bg-white/10 flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full bg-sky-300"></span>
+          GM Market Position
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 space-y-6">
+
+    <!-- Message Banner (Non-alert notification area) -->
+    <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 bg-navy text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-white/15 flex items-center gap-2 transition-all">
+      <span id="toastText"></span>
+    </div>
+
+    <!-- PROVIDER SIMULATOR VIEW -->
+    <section id="providerView" class="space-y-6">
+
+      <!-- Controls & Simulator Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-5">
+        <!-- Row 1: Filters -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <!-- Size Segment Chips -->
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">SUV Size Segment</label>
+            <div class="flex flex-wrap gap-2" id="segmentChips">
+              <button data-seg="All" onclick="setSegment('All')" class="seg-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy text-white transition-all">All Segments</button>
+              <button data-seg="Small / Compact SUV" onclick="setSegment('Small / Compact SUV')" class="seg-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all">Small / Compact SUV</button>
+              <button data-seg="Mid-Size SUV" onclick="setSegment('Mid-Size SUV')" class="seg-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all">Mid-Size SUV</button>
+              <button data-seg="Large / Full-Size SUV" onclick="setSegment('Large / Full-Size SUV')" class="seg-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all">Large / Full-Size SUV</button>
+            </div>
+          </div>
+
+          <!-- Type Filter -->
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Brand Group</label>
+            <div class="flex flex-wrap gap-2">
+              <button data-type="All" onclick="setTypeFilter('All')" class="type-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy text-white transition-all">All</button>
+              <button data-type="GM" onclick="setTypeFilter('GM')" class="type-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all">GM Only</button>
+              <button data-type="Competitor" onclick="setTypeFilter('Competitor')" class="type-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all">Competitors Only</button>
+            </div>
+          </div>
+
+          <!-- Rate Type Selector -->
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rate Type for Simulation</label>
+            <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <button data-rate="daily" onclick="setRateType('daily')" class="rate-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition-all">Daily Rate</button>
+              <button data-rate="monthly" onclick="setRateType('monthly')" class="rate-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-navy shadow-sm transition-all">Monthly Rental</button>
+              <button data-rate="lease" onclick="setRateType('lease')" class="rate-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition-all">Monthly Lease</button>
+            </div>
+          </div>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <!-- Row 2: Duration, Quantity & Daily Range Position -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Duration Slider -->
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+            <div class="flex items-center justify-between mb-2">
+              <label id="durationLabel" class="text-xs font-semibold text-slate-700">Rental Duration (Months)</label>
+              <span id="durationValue" class="text-sm font-bold text-navy bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">1 mo</span>
+            </div>
+            <input id="durationSlider" type="range" min="1" max="24" value="1" oninput="updateDuration(this.value)" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1" id="durationBounds">
+              <span>1 mo</span><span>12 mo</span><span>24 mo</span>
+            </div>
+          </div>
+
+          <!-- Fleet Quantity Slider -->
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold text-slate-700">Fleet Quantity (Vehicles)</label>
+              <span id="qtyValue" class="text-sm font-bold text-navy bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">1</span>
+            </div>
+            <input id="qtySlider" type="range" min="1" max="20" value="1" oninput="updateQty(this.value)" class="w-full cursor-pointer" />
+            <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+              <span>1 vehicle</span><span>10</span><span>20 vehicles</span>
+            </div>
+          </div>
+
+          <!-- Daily Rate Slider Position -->
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold text-slate-700">Daily Rate Range Position</label>
+              <span id="dailyPosLabel" class="text-xs font-bold text-navy bg-white px-2 py-0.5 rounded-lg border border-slate-200">Midpoint</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-200/70 p-1 rounded-lg">
+              <button data-pos="low" onclick="setDailyPos('low')" class="pos-btn py-1 rounded-md text-xs font-semibold text-slate-600 transition-all">Low (Off-Peak)</button>
+              <button data-pos="mid" onclick="setDailyPos('mid')" class="pos-btn py-1 rounded-md text-xs font-semibold bg-white text-navy shadow-sm transition-all">Midpoint</button>
+              <button data-pos="high" onclick="setDailyPos('high')" class="pos-btn py-1 rounded-md text-xs font-semibold text-slate-600 transition-all">High (Peak)</button>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1.5">Applies to ranged daily rates (Europcar &amp; Avis).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">GM Models Listed</p>
+          <p id="kpiGmCount" class="text-2xl font-extrabold text-gmtext mt-1">0</p>
+          <p id="kpiGmNote" class="text-xs text-slate-500 mt-1">In current filter</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Competitor Models Listed</p>
+          <p id="kpiCompCount" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-1">In current filter</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Cheapest Option (Simulated)</p>
+          <p id="kpiCheapest" class="text-2xl font-extrabold text-emerald-700 mt-1">—</p>
+          <p id="kpiCheapestName" class="text-xs text-slate-500 mt-1 truncate">—</p>
+        </div>
+        <div class="bg-gmbg/60 rounded-2xl p-4 shadow-sm border border-blue-200">
+          <p class="text-xs font-semibold text-gmtext uppercase tracking-wide">GM vs. Segment Avg (Sim.)</p>
+          <p id="kpiDiffAvg" class="text-2xl font-extrabold text-gmtext mt-1">—</p>
+          <p id="kpiDiffNote" class="text-xs text-slatebrand mt-1">Difference on active rate type</p>
+        </div>
+      </div>
+
+      <!-- Interactive Bar Chart -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-navy" id="chartTitle">Simulated Rate Comparison</h2>
+            <p class="text-xs text-slate-500" id="chartSubtitle">GM models highlighted in royal/navy blue. Rates shown in AED.</p>
+          </div>
+          <div class="flex items-center gap-4 text-xs font-medium">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#1B365D]"></span> General Motors (GM)</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-[#94a3b8]"></span> Competitor</span>
+          </div>
+        </div>
+        <div id="chartNotice" class="hidden mb-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs px-3 py-2 rounded-lg">
+          Monthly Lease rates are not published for this provider. Only Budget UAE publishes 12-month lease rates in the reference files.
+        </div>
+        <div class="relative w-full h-72 sm:h-80">
+          <canvas id="rateChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-navy"><span id="tableProviderName">Europcar UAE</span> — SUV Pricing &amp; Simulation</h2>
+            <p class="text-xs text-slate-500">Check 2 to 4 vehicles to open the side-by-side comparison panel below.</p>
+          </div>
+          <button id="clearCompareBtn" onclick="clearComparison()" class="hidden text-xs font-semibold text-slate-600 hover:text-navy bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-lg transition-all">
+            Clear Comparison (<span id="compareCountBadge">0</span>)
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-navy text-white text-xs uppercase tracking-wider">
+                <th class="py-3 px-3 text-center w-12">Cmp</th>
+                <th class="py-3 px-4">Segment</th>
+                <th class="py-3 px-4">Brand &amp; Model</th>
+                <th class="py-3 px-4 text-right">Daily Rate<br><span class="text-[10px] font-normal text-sky-200 normal-case">AED/Day</span></th>
+                <th class="py-3 px-4 text-right">Monthly Rental<br><span class="text-[10px] font-normal text-sky-200 normal-case">AED/Mo</span></th>
+                <th class="py-3 px-4 text-right">Monthly Lease<br><span class="text-[10px] font-normal text-sky-200 normal-case">AED/Mo</span></th>
+                <th class="py-3 px-4 text-right bg-slatebrand">Simulated Total<br><span id="simColSubtitle" class="text-[10px] font-normal text-sky-200 normal-case">1 mo × 1 veh</span></th>
+              </tr>
+            </thead>
+            <tbody id="fleetTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Comparison Drawer / Panel -->
+      <div id="comparePanel" class="hidden bg-white rounded-2xl shadow-md border-2 border-navy/20 p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-navy">Side-by-Side Vehicle Comparison</h3>
+            <p class="text-xs text-slate-500">Comparing <span id="comparePanelCount">0</span> selected vehicles (<span id="compareVatNote">Excl. 5% VAT</span>)</p>
+          </div>
+          <button onclick="clearComparison()" class="text-xs font-semibold text-red-600 hover:bg-red-50 px-3 py-1.5 rounded-lg transition-all">Remove All</button>
+        </div>
+        <div id="compareGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- GM MARKET POSITION TAB -->
+    <section id="gmPositionView" class="hidden space-y-6">
+
+      <!-- Summary Table Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 bg-gmbg/40">
+          <h2 class="text-lg font-bold text-navy">General Motors Presence &amp; Lease Visibility Summary</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Strictly based on published model listings across the three reference spreadsheets — no fleet unit estimates or market share figures included.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-navy text-white text-xs uppercase tracking-wider">
+                <th class="py-3 px-5">Provider</th>
+                <th class="py-3 px-5">GM Brand Presence</th>
+                <th class="py-3 px-5">GM Models Listed</th>
+                <th class="py-3 px-5">Lease Rate Visibility</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr class="hover:bg-slate-50">
+                <td class="py-3.5 px-5 font-semibold text-navy">Europcar UAE</td>
+                <td class="py-3.5 px-5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-gmtext">Present</span></td>
+                <td class="py-3.5 px-5">Chevrolet Captiva (Mid-Size), GMC / Cadillac Yukon / Escalade (Large)</td>
+                <td class="py-3.5 px-5 text-slate-500">Not Published</td>
+              </tr>
+              <tr class="bg-slate-50/60 hover:bg-slate-50">
+                <td class="py-3.5 px-5 font-semibold text-navy">Avis UAE</td>
+                <td class="py-3.5 px-5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-gmtext">Present</span></td>
+                <td class="py-3.5 px-5">Chevrolet Captiva (Mid-Size)</td>
+                <td class="py-3.5 px-5 text-slate-500">Not Published</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3.5 px-5 font-semibold text-navy">Budget UAE</td>
+                <td class="py-3.5 px-5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">Not Listed</span></td>
+                <td class="py-3.5 px-5 text-slate-500">None</td>
+                <td class="py-3.5 px-5"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">12-Month Lease Published</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Segment-by-Segment Positioning Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Small / Compact SUV</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Whitespace / Gap</span>
+          </div>
+          <h3 class="text-base font-bold text-navy">No GM Models Listed</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Zero GM entries appear in the compact crossover tier across all three operators. The segment is occupied by Geely, Hyundai, JAC, MG, Nissan, Toyota, Mitsubishi, and MINI.
+          </p>
+        </div>
+
+        <div class="bg-gmbg/50 rounded-2xl shadow-sm border border-blue-200 p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-gmtext">Mid-Size SUV</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-navy text-white">Value / Entry Anchor</span>
+          </div>
+          <h3 class="text-base font-bold text-gmtext">Chevrolet Captiva (7-seat, 2WD)</h3>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            Listed on both Europcar UAE and Avis UAE at <strong>AED 2,450/mo</strong> (excl. VAT). Undercuts Nissan X-Trail and Toyota Fortuner while competing closely with Hyundai Tucson and Kia Sportage.
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Large / Full-Size SUV</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slatebrand text-white">Prestige Niche</span>
+          </div>
+          <h3 class="text-base font-bold text-navy">GMC / Cadillac Yukon / Escalade</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Listed only on Europcar UAE at <strong>AED 650–1,200/day</strong> (monthly on request). Positioned at the upper daily tier alongside Land Rover and above mainstream 4x4 benchmarks.
+          </p>
+        </div>
+      </div>
+
+      <!-- Key Competitive Takeaways -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <h3 class="text-base font-bold text-navy">Key Competitive Takeaways</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+            <p class="font-bold text-navy mb-1">1. Limited Model Breadth</p>
+            <p class="text-slate-600">GM relies on two SUV listings (Chevrolet Captiva and GMC/Cadillac Yukon/Escalade) across Europcar and Avis, with no representation on Budget UAE.</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+            <p class="font-bold text-navy mb-1">2. Lease Visibility Gap</p>
+            <p class="text-slate-600">Only Budget UAE publishes 12-month lease rates in the source spreadsheets, leaving GM without published monthly lease benchmarks in this dataset.</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-100">
+            <p class="font-bold text-navy mb-1">3. Primary Commercial Lever</p>
+            <p class="text-slate-600">Maintaining Captiva's value positioning in mid-size rentals while closing compact SUV gaps and securing Budget UAE placement.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive What-If GM Pricing Simulator -->
+      <div class="bg-white rounded-2xl shadow-sm border-2 border-navy/15 p-5 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <span class="inline-block text-[10px] font-bold uppercase tracking-widest bg-gmbg text-gmtext px-2 py-0.5 rounded mb-1">Interactive Widget</span>
+            <h3 class="text-lg font-bold text-navy">What-If GM Pricing Simulator — Chevrolet Captiva (Monthly)</h3>
+            <p class="text-xs text-slate-500">Adjust the hypothetical Captiva monthly rate to see how it stacks up against key Mid-Size SUV competitors (<span id="whatIfVatNote">Excl. 5% VAT</span>).</p>
+          </div>
+          <div class="bg-gmbg/70 border border-blue-200 rounded-xl px-4 py-2 text-right">
+            <p class="text-[10px] font-bold uppercase text-gmtext">Hypothetical Captiva Rate</p>
+            <p id="whatIfDisplay" class="text-2xl font-extrabold text-navy">AED 2,450<span class="text-xs font-medium text-slate-600"> /mo</span></p>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <input id="whatIfSlider" type="range" min="1900" max="3500" step="25" value="2450" oninput="updateWhatIf(this.value)" class="w-full cursor-pointer" />
+          <div class="flex justify-between text-xs text-slate-500 font-medium">
+            <span>AED 1,900</span>
+            <span>Current Listed: AED 2,450</span>
+            <span>AED 3,500</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="whatIfCards">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 text-xs text-slate-500 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <p><strong>Data Note:</strong> Daily rates reflect benchmark/estimated ranges from the uploaded reference files (Budget UAE, Europcar UAE, Avis UAE). Base rates are in AED (Excl. 5% VAT).</p>
+      <p class="font-medium text-slate-600">No fleet unit estimates or market share figures are included.</p>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // EXACT EMBEDDED DATASET (NO ALTERATIONS, NO UNIT ESTIMATES)
+    // =========================================================================
+    const FLEET_DATA = {
+      'Budget UAE': [
+        { id: 'b1', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'Geely', model: 'GX3 PRO (5-seat, 2WD)', dailyMin: 85, dailyMax: 85, monthly: 1390, lease: 1020 },
+        { id: 'b2', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'Geely', model: 'Coolray GL (5-seat, 2WD)', dailyMin: 110, dailyMax: 110, monthly: 1750, lease: 1399 },
+        { id: 'b3', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'Hyundai', model: 'Creta (5-seat, 2WD)', dailyMin: 130, dailyMax: 130, monthly: 2050, lease: 1599 },
+        { id: 'b4', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'MINI', model: 'Countryman (5-seat, ALL4)', dailyMin: 338, dailyMax: 338, monthly: 5100, lease: 3900 },
+        { id: 'b5', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Hyundai', model: 'Tucson (5-seat, 2WD)', dailyMin: 155, dailyMax: 155, monthly: 2390, lease: 1899 },
+        { id: 'b6', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Geely', model: 'Starray GL (5-seat, 2WD)', dailyMin: 165, dailyMax: 165, monthly: 2599, lease: 1899 },
+        { id: 'b7', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Geely', model: 'Okavango GK (7-seat, 2WD)', dailyMin: 175, dailyMax: 175, monthly: 2369, lease: 2249 },
+        { id: 'b8', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Nissan', model: 'Xterra (7-seat, 4WD)', dailyMin: 210, dailyMax: 210, monthly: 2950, lease: 2299 },
+        { id: 'b9', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Geely', model: 'Monjaro GK (5-seat, 4WD)', dailyMin: 225, dailyMax: 225, monthly: 3150, lease: 2495 },
+        { id: 'b10', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Toyota', model: 'Fortuner (7-seat, 4WD)', dailyMin: 260, dailyMax: 260, monthly: 3600, lease: 2799 },
+        { id: 'b11', segment: 'Large / Full-Size SUV', type: 'Competitor', brand: 'INEOS', model: 'Grenadier (5-seat, 4WD)', dailyMin: 550, dailyMax: 550, monthly: 10500, lease: 8200 },
+      ],
+      'Europcar UAE': [
+        { id: 'e1', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'JAC', model: 'JAC S3 Promo (5-seat, 2WD)', dailyMin: 115, dailyMax: 140, monthly: 1469, lease: null },
+        { id: 'e2', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'JAC', model: 'JAC S3 Standard (5-seat, 2WD)', dailyMin: 120, dailyMax: 150, monthly: 1700, lease: null },
+        { id: 'e3', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'MG', model: 'MG ZS (5-seat, 2WD)', dailyMin: 130, dailyMax: 170, monthly: 1850, lease: null },
+        { id: 'e4', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'Nissan', model: 'Kicks (5-seat, 2WD)', dailyMin: 135, dailyMax: 180, monthly: 1950, lease: null },
+        { id: 'e5', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'Toyota', model: 'Corolla Cross (5-seat, 2WD)', dailyMin: 160, dailyMax: 220, monthly: 2200, lease: null },
+        { id: 'e6', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'Mitsubishi', model: 'ASX (5-seat, 2WD)', dailyMin: 180, dailyMax: 240, monthly: 2650, lease: null },
+        { id: 'e7', segment: 'Mid-Size SUV', type: 'GM', brand: 'Chevrolet', model: 'Captiva (7-seat, 2WD)', dailyMin: 180, dailyMax: 240, monthly: 2450, lease: null },
+        { id: 'e8', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Kia', model: 'Sportage (5-seat, 2WD)', dailyMin: 185, dailyMax: 250, monthly: 2550, lease: null },
+        { id: 'e9', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Nissan', model: 'X-Trail (7-seat, 2WD)', dailyMin: 210, dailyMax: 280, monthly: 2900, lease: null },
+        { id: 'e10', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Nissan', model: 'Xterra 2.5L (7-seat, 4WD)', dailyMin: 290, dailyMax: 370, monthly: 4200, lease: null },
+        { id: 'e11', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Toyota', model: 'Fortuner 2.5L (7-seat, 4WD)', dailyMin: 310, dailyMax: 390, monthly: 4500, lease: null },
+        { id: 'e12', segment: 'Large / Full-Size SUV', type: 'GM', brand: 'GMC / Cadillac', model: 'Yukon / Escalade (8-seat, 4WD)', dailyMin: 650, dailyMax: 1200, monthly: null, lease: null },
+        { id: 'e13', segment: 'Large / Full-Size SUV', type: 'Competitor', brand: 'Volkswagen', model: 'Atlas (7-seat, 4WD)', dailyMin: 280, dailyMax: 360, monthly: 3800, lease: null },
+        { id: 'e14', segment: 'Large / Full-Size SUV', type: 'Competitor', brand: 'Ford', model: 'Everest (7-seat, 4WD)', dailyMin: 340, dailyMax: 430, monthly: 5300, lease: null },
+        { id: 'e15', segment: 'Large / Full-Size SUV', type: 'Competitor', brand: 'Toyota', model: 'Land Cruiser (8-seat, 4WD)', dailyMin: 500, dailyMax: 750, monthly: 7300, lease: null },
+        { id: 'e16', segment: 'Large / Full-Size SUV', type: 'Competitor', brand: 'Nissan', model: 'Patrol (8-seat, 4WD)', dailyMin: 550, dailyMax: 800, monthly: 7500, lease: null },
+      ],
+      'Avis UAE': [
+        { id: 'a1', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'MG', model: 'MG 5 / MG ZS (5-seat, 2WD)', dailyMin: 125, dailyMax: 175, monthly: 1650, lease: null },
+        { id: 'a2', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'Hyundai', model: 'Elantra / Kona (5-seat, 2WD)', dailyMin: 150, dailyMax: 210, monthly: 1950, lease: null },
+        { id: 'a3', segment: 'Small / Compact SUV', type: 'Competitor', brand: 'Nissan', model: 'Kicks / Qashqai (5-seat, 2WD)', dailyMin: 165, dailyMax: 230, monthly: 2150, lease: null },
+        { id: 'a4', segment: 'Mid-Size SUV', type: 'GM', brand: 'Chevrolet', model: 'Captiva (7-seat, 2WD)', dailyMin: 185, dailyMax: 250, monthly: 2450, lease: null },
+        { id: 'a5', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Toyota', model: 'Camry / RAV4 (5-seat)', dailyMin: 225, dailyMax: 310, monthly: 2950, lease: null },
+        { id: 'a6', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Nissan', model: 'X-Trail (7-seat, 2WD)', dailyMin: 235, dailyMax: 320, monthly: 3100, lease: null },
+        { id: 'a7', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Toyota', model: 'Fortuner (7-seat, 4WD)', dailyMin: 310, dailyMax: 410, monthly: 4300, lease: null },
+        { id: 'a8', segment: 'Mid-Size SUV', type: 'Competitor', brand: 'Jetour', model: 'T2 (5-seat, 4WD)', dailyMin: 500, dailyMax: 650, monthly: 5400, lease: null },
+        { id: 'a9', segment: 'Large / Full-Size SUV', type: 'Competitor', brand: 'Ford', model: 'Explorer / Expedition (7-seat, 4WD)', dailyMin: 420, dailyMax: 560, monthly: 6200, lease: null },
+        { id: 'a10', segment: 'Large / Full-Size SUV', type: 'Competitor', brand: 'Toyota', model: 'Land Cruiser (8-seat, 4WD)', dailyMin: 600, dailyMax: 950, monthly: 8800, lease: null },
+        { id: 'a11', segment: 'Large / Full-Size SUV', type: 'Competitor', brand: 'Nissan', model: 'Patrol Platinum (8-seat, 4WD)', dailyMin: 650, dailyMax: 1000, monthly: 8500, lease: null },
+        { id: 'a12', segment: 'Large / Full-Size SUV', type: 'Competitor', brand: 'Land Rover', model: 'Defender V8 / Range Rover (5-seat, 4WD)', dailyMin: 800, dailyMax: 1650, monthly: null, lease: null },
+      ],
+    };
+
+    const WHAT_IF_COMPETITORS = [
+      { name: 'Hyundai Tucson', provider: 'Budget UAE', baseMonthly: 2390 },
+      { name: 'Geely Okavango GK', provider: 'Budget UAE', baseMonthly: 2369 },
+      { name: 'Kia Sportage', provider: 'Europcar UAE', baseMonthly: 2550 },
+      { name: 'Nissan X-Trail', provider: 'Europcar UAE', baseMonthly: 2900 },
+      { name: 'Toyota Fortuner', provider: 'Avis UAE', baseMonthly: 4300 },
+    ];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let state = {
+      activeTab: 'Europcar UAE',
+      segment: 'All',
+      typeFilter: 'All',
+      rateType: 'monthly', // 'daily' | 'monthly' | 'lease'
+      vatIncluded: false,
+      duration: 1,
+      qty: 1,
+      dailyPos: 'mid', // 'low' | 'mid' | 'high'
+      selectedIds: new Set(),
+      whatIfRate: 2450,
+    };
+
+    let rateChartInstance = null;
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function applyVat(amount) {
+      if (amount === null || amount === undefined || isNaN(amount)) return null;
+      return state.vatIncluded ? amount * 1.05 : amount;
+    }
+
+    function fmtAed(amount) {
+      if (amount === null || amount === undefined || isNaN(amount)) return null;
+      return 'AED ' + Math.round(amount).toLocaleString('en-US');
+    }
+
+    function getDailyValue(item) {
+      if (state.dailyPos === 'low') return item.dailyMin;
+      if (state.dailyPos === 'high') return item.dailyMax;
+      return (item.dailyMin + item.dailyMax) / 2;
+    }
+
+    function getActiveUnitRate(item) {
+      if (state.rateType === 'daily') return applyVat(getDailyValue(item));
+      if (state.rateType === 'monthly') return item.monthly !== null ? applyVat(item.monthly) : null;
+      if (state.rateType === 'lease') return item.lease !== null ? applyVat(item.lease) : null;
+      return null;
+    }
+
+    function getSimulatedTotal(item) {
+      const unit = getActiveUnitRate(item);
+      if (unit === null) return null;
+      return unit * state.duration * state.qty;
+    }
+
+    function getAllVehiclesFlat() {
+      const list = [];
+      Object.keys(FLEET_DATA).forEach(prov => {
+        FLEET_DATA[prov].forEach(v => list.push({ ...v, provider: prov }));
+      });
+      return list;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // =========================================================================
+    // CONTROL HANDLERS
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.className = isActive
+          ? 'tab-btn px-4 py-2.5 text-sm font-semibold rounded-t-xl whitespace-nowrap transition-all bg-[#f4f6f9] text-navy shadow-sm flex items-center gap-1.5'
+          : 'tab-btn px-4 py-2.5 text-sm font-semibold rounded-t-xl whitespace-nowrap transition-all text-sky-100 hover:bg-white/10 flex items-center gap-1.5';
+      });
+
+      const providerView = document.getElementById('providerView');
+      const gmView = document.getElementById('gmPositionView');
+
+      if (tab === 'GM Market Position') {
+        providerView.classList.add('hidden');
+        gmView.classList.remove('hidden');
+        renderWhatIf();
+      } else {
+        gmView.classList.add('hidden');
+        providerView.classList.remove('hidden');
+        renderProviderView();
+      }
+    }
+
+    function setVatMode(incl) {
+      state.vatIncluded = incl;
+      document.getElementById('vatExclBtn').className = !incl
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-navy shadow-sm'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-sky-100 hover:text-white';
+      document.getElementById('vatInclBtn').className = incl
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-navy shadow-sm'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-sky-100 hover:text-white';
+
+      if (state.activeTab === 'GM Market Position') {
+        renderWhatIf();
+      } else {
+        renderProviderView();
+      }
+    }
+
+    function setSegment(seg) {
+      state.segment = seg;
+      document.querySelectorAll('.seg-chip').forEach(btn => {
+        btn.className = btn.dataset.seg === seg
+          ? 'seg-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy text-white transition-all'
+          : 'seg-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all';
+      });
+      renderProviderView();
+    }
+
+    function setTypeFilter(t) {
+      state.typeFilter = t;
+      document.querySelectorAll('.type-chip').forEach(btn => {
+        btn.className = btn.dataset.type === t
+          ? 'type-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy text-white transition-all'
+          : 'type-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all';
+      });
+      renderProviderView();
+    }
+
+    function setRateType(rt) {
+      state.rateType = rt;
+      document.querySelectorAll('.rate-btn').forEach(btn => {
+        btn.className = btn.dataset.rate === rt
+          ? 'rate-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-navy shadow-sm transition-all'
+          : 'rate-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition-all';
+      });
+
+      const slider = document.getElementById('durationSlider');
+      const label = document.getElementById('durationLabel');
+      const bounds = document.getElementById('durationBounds');
+      if (rt === 'daily') {
+        slider.min = 1;
+        slider.max = 30;
+        if (state.duration > 30) state.duration = 7;
+        slider.value = state.duration;
+        label.textContent = 'Rental Duration (Days)';
+        bounds.innerHTML = '<span>1 day</span><span>15 days</span><span>30 days</span>';
+      } else {
+        slider.min = 1;
+        slider.max = 24;
+        if (state.duration > 24) state.duration = 12;
+        slider.value = state.duration;
+        label.textContent = rt === 'lease' ? 'Lease Duration (Months)' : 'Rental Duration (Months)';
+        bounds.innerHTML = '<span>1 mo</span><span>12 mo</span><span>24 mo</span>';
+      }
+      renderProviderView();
+    }
+
+    function updateDuration(val) {
+      state.duration = parseInt(val, 10);
+      renderProviderView();
+    }
+
+    function updateQty(val) {
+      state.qty = parseInt(val, 10);
+      document.getElementById('qtyValue').textContent = state.qty;
+      renderProviderView();
+    }
+
+    function setDailyPos(pos) {
+      state.dailyPos = pos;
+      const map = { low: 'Low (Off-Peak)', mid: 'Midpoint', high: 'High (Peak)' };
+      document.getElementById('dailyPosLabel').textContent = map[pos];
+      document.querySelectorAll('.pos-btn').forEach(btn => {
+        btn.className = btn.dataset.pos === pos
+          ? 'pos-btn py-1 rounded-md text-xs font-semibold bg-white text-navy shadow-sm transition-all'
+          : 'pos-btn py-1 rounded-md text-xs font-semibold text-slate-600 transition-all';
+      });
+      renderProviderView();
+    }
+
+    function toggleCompare(id) {
+      if (state.selectedIds.has(id)) {
+        state.selectedIds.delete(id);
+      } else {
+        if (state.selectedIds.size >= 4) {
+          showToast('You can compare up to 4 vehicles side-by-side.');
+          renderProviderView();
+          return;
+        }
+        state.selectedIds.add(id);
+      }
+      renderProviderView();
+    }
+
+    function clearComparison() {
+      state.selectedIds.clear();
+      renderProviderView();
+    }
+
+    function updateWhatIf(val) {
+      state.whatIfRate = parseInt(val, 10);
+      renderWhatIf();
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function renderProviderView() {
+      const provider = state.activeTab;
+      const raw = FLEET_DATA[provider] || [];
+
+      const durUnit = state.rateType === 'daily' ? (state.duration === 1 ? 'day' : 'days') : 'mo';
+      document.getElementById('durationValue').textContent = `${state.duration} ${durUnit}`;
+      document.getElementById('simColSubtitle').textContent = `${state.duration} ${durUnit} × ${state.qty} veh`;
+      document.getElementById('tableProviderName').textContent = provider;
+
+      const filtered = raw.filter(item => {
+        const segMatch = state.segment === 'All' || item.segment === state.segment;
+        const typeMatch = state.typeFilter === 'All' || item.type === state.typeFilter;
+        return segMatch && typeMatch;
+      });
+
+      // KPI Calculations
+      const gmCount = filtered.filter(i => i.type === 'GM').length;
+      const compCount = filtered.filter(i => i.type === 'Competitor').length;
+      document.getElementById('kpiGmCount').textContent = gmCount;
+      document.getElementById('kpiGmNote').textContent = gmCount === 0 ? `None listed on ${provider} in filter` : `GM listed in selection`;
+      document.getElementById('kpiCompCount').textContent = compCount;
+
+      const priced = filtered
+        .map(item => ({ item, sim: getSimulatedTotal(item) }))
+        .filter(x => x.sim !== null);
+
+      if (priced.length > 0) {
+        priced.sort((a, b) => a.sim - b.sim);
+        document.getElementById('kpiCheapest').textContent = fmtAed(priced[0].sim);
+        document.getElementById('kpiCheapestName').textContent = `${priced[0].item.brand} ${priced[0].item.model}`;
+      } else {
+        document.getElementById('kpiCheapest').textContent = 'N/A';
+        document.getElementById('kpiCheapestName').textContent = state.rateType === 'lease' ? 'Lease not published' : 'No priced items';
+      }
+
+      const gmPriced = priced.filter(x => x.item.type === 'GM');
+      if (gmPriced.length > 0 && priced.length > 0) {
+        const avgAll = priced.reduce((acc, x) => acc + x.sim, 0) / priced.length;
+        const avgGm = gmPriced.reduce((acc, x) => acc + x.sim, 0) / gmPriced.length;
+        const diff = avgGm - avgAll;
+        const sign = diff > 0 ? '+' : '';
+        document.getElementById('kpiDiffAvg').textContent = `${sign}${fmtAed(diff)}`;
+        document.getElementById('kpiDiffNote').textContent = diff <= 0 ? 'GM is below selection average' : 'GM is above selection average';
+      } else {
+        document.getElementById('kpiDiffAvg').textContent = '—';
+        document.getElementById('kpiDiffNote').textContent = gmCount === 0 ? 'No GM model in selection' : 'Quote/Lease not published';
+      }
+
+      // Render Table
+      const tbody = document.getElementById('fleetTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">No vehicles match the current filters.</td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map((item, idx) => {
+          const isGm = item.type === 'GM';
+          const rowCls = isGm
+            ? 'bg-gmbg/70 hover:bg-gmbg transition-colors border-l-4 border-l-navy'
+            : (idx % 2 === 1 ? 'bg-slate-50/70 hover:bg-slate-100/70 transition-colors' : 'bg-white hover:bg-slate-50 transition-colors');
+
+          const dailyStr = item.dailyMin === item.dailyMax
+            ? fmtAed(applyVat(item.dailyMin))
+            : `${fmtAed(applyVat(item.dailyMin))} – ${Math.round(applyVat(item.dailyMax)).toLocaleString('en-US')}`;
+
+          const monthlyStr = item.monthly !== null
+            ? fmtAed(applyVat(item.monthly))
+            : `<span class="text-xs font-medium text-slate-400 italic">Quote on Request</span>`;
+
+          const leaseStr = item.lease !== null
+            ? fmtAed(applyVat(item.lease))
+            : `<span class="text-xs font-medium text-slate-400 italic">Not Published</span>`;
+
+          const simVal = getSimulatedTotal(item);
+          const simStr = simVal !== null
+            ? `<span class="font-bold text-navy">${fmtAed(simVal)}</span>`
+            : `<span class="text-xs font-medium text-slate-400 italic">${state.rateType === 'lease' ? 'Not Published' : 'Quote on Request'}</span>`;
+
+          const checked = state.selectedIds.has(item.id) ? 'checked' : '';
+
+          return `
+            <tr class="${rowCls}">
+              <td class="py-3 px-3 text-center">
+                <input type="checkbox" ${checked} onchange="toggleCompare('${item.id}')" class="w-4 h-4 rounded accent-[#1B365D] cursor-pointer" title="Add to comparison" />
+              </td>
+              <td class="py-3 px-4 text-xs font-medium text-slate-600 whitespace-nowrap">${item.segment}</td>
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold ${isGm ? 'text-gmtext' : 'text-slate-800'}">${item.brand}</span>
+                  <span class="text-slate-700">${item.model}</span>
+                  ${isGm ? '<span class="px-1.5 py-0.5 text-[10px] font-extrabold bg-navy text-white rounded tracking-wide">GM</span>' : ''}
+                </div>
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap text-slate-700">${dailyStr}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap text-slate-700">${monthlyStr}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap text-slate-700">${leaseStr}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap bg-slate-100/50">${simStr}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      renderChart(filtered, provider);
+      renderComparePanel();
+    }
+
+    function renderChart(filtered, provider) {
+      const notice = document.getElementById('chartNotice');
+      const vatLabel = state.vatIncluded ? 'Incl. 5% VAT' : 'Excl. 5% VAT';
+      const rateName = state.rateType === 'daily'
+        ? `Daily Rate (${state.dailyPos.toUpperCase()})`
+        : state.rateType === 'monthly' ? 'Monthly Rental' : 'Monthly Lease';
+
+      document.getElementById('chartTitle').textContent = `${provider} — ${rateName} (${vatLabel})`;
+      document.getElementById('chartSubtitle').textContent = `Showing unit rates in AED (${vatLabel}). GM models highlighted in Navy Blue.`;
+
+      const chartData = filtered.filter(i => getActiveUnitRate(i) !== null);
+      if (state.rateType === 'lease' && provider !== 'Budget UAE') {
+        notice.classList.remove('hidden');
+      } else {
+        notice.classList.add('hidden');
+      }
+
+      const labels = chartData.map(i => `${i.brand} ${i.model.split('(')[0].trim()}`);
+      const values = chartData.map(i => Math.round(getActiveUnitRate(i)));
+      const bgColors = chartData.map(i => i.type === 'GM' ? '#1B365D' : '#94a3b8');
+
+      const ctx = document.getElementById('rateChart').getContext('2d');
+      if (rateChartInstance) rateChartInstance.destroy();
+
+      rateChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: `${rateName} (AED)`,
+            data: values,
+            backgroundColor: bgColors,
+            borderRadius: 6,
+            maxBarThickness: 48,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => `AED ${ctx.raw.toLocaleString('en-US')} (${vatLabel})`,
+              },
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { family: 'Inter', size: 11 }, color: '#475569' },
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#e2e8f0' },
+              ticks: {
+                font: { family: 'Inter', size: 11 },
+                color: '#475569',
+                callback: val => 'AED ' + val.toLocaleString('en-US'),
+              },
+            },
+          },
+        },
+      });
+    }
+
+    function renderComparePanel() {
+      const count = state.selectedIds.size;
+      const clearBtn = document.getElementById('clearCompareBtn');
+      const panel = document.getElementById('comparePanel');
+      document.getElementById('compareCountBadge').textContent = count;
+      document.getElementById('comparePanelCount').textContent = count;
+      document.getElementById('compareVatNote').textContent = state.vatIncluded ? 'Incl. 5% VAT' : 'Excl. 5% VAT';
+
+      if (count > 0) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      if (count >= 2) {
+        panel.classList.remove('hidden');
+        const all = getAllVehiclesFlat();
+        const selected = all.filter(v => state.selectedIds.has(v.id));
+        const grid = document.getElementById('compareGrid');
+        grid.innerHTML = selected.map(item => {
+          const isGm = item.type === 'GM';
+          const dailyStr = item.dailyMin === item.dailyMax
+            ? fmtAed(applyVat(item.dailyMin))
+            : `${fmtAed(applyVat(item.dailyMin))}–${Math.round(applyVat(item.dailyMax)).toLocaleString('en-US')}`;
+          const monthlyStr = item.monthly !== null ? fmtAed(applyVat(item.monthly)) : 'Quote on Request';
+          const leaseStr = item.lease !== null ? fmtAed(applyVat(item.lease)) : 'Not Published';
+          const simVal = getSimulatedTotal(item);
+          const simStr = simVal !== null ? fmtAed(simVal) : 'N/A';
+
+          return `
+            <div class="rounded-xl p-4 border ${isGm ? 'bg-gmbg/50 border-blue-300' : 'bg-slate-50 border-slate-200'} flex flex-col justify-between space-y-3">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${item.provider}</span>
+                  ${isGm ? '<span class="px-1.5 py-0.5 text-[10px] font-extrabold bg-navy text-white rounded">GM</span>' : ''}
+                </div>
+                <p class="font-bold text-navy text-sm leading-snug">${item.brand} ${item.model}</p>
+                <p class="text-[11px] text-slate-500">${item.segment}</p>
+              </div>
+              <div class="space-y-1.5 text-xs border-t border-slate-200/80 pt-2.5">
+                <div class="flex justify-between"><span class="text-slate-500">Daily:</span><span class="font-semibold">${dailyStr}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Monthly:</span><span class="font-semibold">${monthlyStr}</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Lease:</span><span class="font-semibold">${leaseStr}</span></div>
+                <div class="flex justify-between pt-1.5 border-t border-slate-200/80 text-sm">
+                  <span class="font-bold text-navy">Sim. Total:</span>
+                  <span class="font-extrabold text-gmtext">${simStr}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        panel.classList.add('hidden');
+      }
+    }
+
+    function renderWhatIf() {
+      const capRate = applyVat(state.whatIfRate);
+      document.getElementById('whatIfVatNote').textContent = state.vatIncluded ? 'Incl. 5% VAT' : 'Excl. 5% VAT';
+      document.getElementById('whatIfDisplay').innerHTML = `${fmtAed(capRate)}<span class="text-xs font-medium text-slate-600"> /mo</span>`;
+
+      const container = document.getElementById('whatIfCards');
+      container.innerHTML = WHAT_IF_COMPETITORS.map(comp => {
+        const compRate = applyVat(comp.baseMonthly);
+        const diff = capRate - compRate;
+        const pct = ((diff / compRate) * 100).toFixed(1);
+        const undercuts = diff <= 0;
+
+        return `
+          <div class="rounded-xl p-3.5 border ${undercuts ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'} space-y-1.5">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${comp.provider}</p>
+            <p class="text-sm font-bold text-slate-800">${comp.name}</p>
+            <p class="text-xs text-slate-600">Listed: <strong>${fmtAed(compRate)}/mo</strong></p>
+            <div class="pt-1.5 border-t border-black/10 flex items-center justify-between text-xs font-bold ${undercuts ? 'text-emerald-700' : 'text-rose-700'}">
+              <span>${undercuts ? 'Undercuts by' : 'Above by'}</span>
+              <span>${Math.abs(pct)}%</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderProviderView();
+    });
+  </script>
+</body>
+</html>
